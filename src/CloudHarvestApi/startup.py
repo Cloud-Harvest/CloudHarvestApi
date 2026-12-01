@@ -218,10 +218,7 @@ def load_logging(log_destination: str = './app/logs/', log_level: str = 'info', 
 
     # If the logger exists, remove all of its existing handlers
     if new_logger.hasHandlers():
-        [
-            new_logger.removeHandler(handler)
-            for handler in new_logger.handlers
-        ]
+        new_logger.handlers.clear()
 
     from importlib import import_module
     lm = import_module('logging')
