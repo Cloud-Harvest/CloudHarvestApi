@@ -77,12 +77,27 @@ def start_node_heartbeat(config: WalkableDict):
             node_name = platform.node()
             node_role = 'api'
 
+            # Harvest is intended to run on Linux, but it can be run on other platforms.
+            # Both gethostbyname, getfqdn, and  platform.freedesktop_os_release can fail on some platforms,
+            # so we need to handle these gracefully.
+            try:
+                ip = gethostbyname(getfqdn())
+            except Exception as e:
+                logger.warning(f'Failed to get IP address: {e}')
+                ip = None
+
+            try:
+                os_name = platform.freedesktop_os_release().get('PRETTY_NAME')
+            except Exception as e:
+                logger.warning(f'Failed to get OS name: {e}')
+                os_name = None
+
             node_info = {
                 "architecture": f'{platform.machine()}',
-                "ip": gethostbyname(getfqdn()),
+                "ip": ip,
                 "heartbeat_seconds": heartbeat_check_rate,
                 "name": node_name,
-                "os": platform.freedesktop_os_release().get('PRETTY_NAME'),
+                "os": os_name,
                 "pid": config.walk('api.pid'),
                 "plugins": config.get('plugins', []),
                 "port": config.walk('api.connection.port'),
@@ -203,10 +218,7 @@ def load_logging(log_destination: str = './app/logs/', log_level: str = 'info', 
 
     # If the logger exists, remove all of its existing handlers
     if new_logger.hasHandlers():
-        [
-            new_logger.removeHandler(handler)
-            for handler in new_logger.handlers
-        ]
+        new_logger.handlers.clear()
 
     from importlib import import_module
     lm = import_module('logging')
