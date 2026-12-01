@@ -1,5 +1,11 @@
 # CHANGELOG
 
+## 0.5.0
+- Moved source code under `src` directory.
+- Updated to conform with CloudHarvestCoreTasks 0.10.1
+- Updated to conform with CloudHarvestCorePluginManager 0.6.0
+- Replaced flit with hatchling for building and packaging
+
 ## 0.4.0
 - Switched to using the `gunicorn_conf.py` file for `gunicorn` configuration.
 - Change how binding information is transferred to the application.
