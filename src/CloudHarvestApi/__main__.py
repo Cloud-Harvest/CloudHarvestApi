@@ -7,16 +7,12 @@ from CloudHarvestApi.startup import (
     load_silos,
     start_node_heartbeat
 )
-from CloudHarvestCorePluginManager import Registry, register_all
-from CloudHarvestCorePluginManager.plugins import generate_plugins_file, install_plugins
+from CloudHarvestCorePluginManager.plugins import REGISTRY, generate_plugins_file, install_plugins, load_plugins, register_templates
 from CloudHarvestCoreTasks.dataset import WalkableDict
 from CloudHarvestCoreTasks.environment import Environment
 from argparse import ArgumentParser, Namespace
 from flask import Flask
 from os import getpid
-
-# Imports objects which need to be registered by the CloudHarvestCorePluginManager
-from CloudHarvestApi.__register__ import *
 
 # The flask server object
 app = Flask('CloudHarvestApi')
@@ -60,24 +56,19 @@ Environment.merge(config)
 generate_plugins_file(config.get('plugins') or {})
 install_plugins(quiet=args.debug or config.walk('api.logging.quiet'))
 
-# Find all plugins and register their objects and templates
-register_all()
-
-# Register the blueprints from this app and all plugins
-with app.app_context():
-    [
-        app.register_blueprint(api_blueprint)
-        for api_blueprint in Registry.find(result_key='instances',
-                                           category='blueprint',
-                                           name='api')
-        if api_blueprint is not None
-    ]
-
-
 # Configure logging
 logger = load_logging(log_destination=config.walk('api.logging.location'),
                       log_level=config.walk('api.logging.level'),
                       quiet=config.walk('api.logging.quiet'))
+
+# Find all plugins and register their objects and templates
+load_plugins()
+register_templates()
+
+# Register the blueprints from this app and all plugins
+with app.app_context():
+    for api_blueprint in REGISTRY.get(('blueprint', 'api'), {}).get('instances', []):
+        app.register_blueprint(api_blueprint)
 
 logger.info('Api configuration loaded successfully.')
 
