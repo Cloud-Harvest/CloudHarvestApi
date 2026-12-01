@@ -52,14 +52,14 @@ config['api']['name'] = ':'.join([
 # Makes the configuration available throughout the app
 Environment.merge(config)
 
-# Install plugins
-generate_plugins_file(config.get('plugins') or {})
-install_plugins(quiet=args.debug or config.walk('api.logging.quiet'))
-
 # Configure logging
 logger = load_logging(log_destination=config.walk('api.logging.location'),
                       log_level=config.walk('api.logging.level'),
                       quiet=config.walk('api.logging.quiet'))
+
+# Install plugins
+generate_plugins_file(config.get('plugins') or {})
+install_plugins(quiet=args.debug or config.walk('api.logging.quiet'))
 
 # Find all plugins and register their objects and templates
 load_plugins()
